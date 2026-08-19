@@ -1,0 +1,4 @@
+# 插入插件到 profile 的 layer stack
+- insert:
+    - id: smart-memory
+      name: 'dsh-smart-memory'

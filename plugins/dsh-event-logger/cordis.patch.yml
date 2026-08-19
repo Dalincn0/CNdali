@@ -1,0 +1,4 @@
+# 插入插件到 profile 的 layer stack
+- insert:
+    - id: event-logger
+      name: 'dsh-event-logger'

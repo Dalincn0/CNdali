@@ -1,0 +1,4 @@
+# 插入插件到 profile 的 layer stack
+- insert:
+    - id: perf-tools
+      name: 'dsh-perf-tools'
