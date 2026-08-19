@@ -85,6 +85,23 @@ function getDSHPath() {
   return process.cwd()
 }
 
+// 解析 node.exe 与 pnpm.mjs 的绝对路径，避免依赖 PATH
+function resolvePnpm() {
+  const candidates = [
+    'C:\\Users\\13944\\AppData\\Local\\hermes\\node',
+    path.join(process.env.USERPROFILE || 'C:\\Users', 'AppData', 'Local', 'hermes', 'node'),
+    'C:\\Program Files\\nodejs',
+  ]
+  for (const dir of candidates) {
+    const nodeExe = path.join(dir, 'node.exe')
+    const pnpmMjs = path.join(dir, 'node_modules', 'pnpm', 'bin', 'pnpm.mjs')
+    if (fs.existsSync(nodeExe) && fs.existsSync(pnpmMjs)) {
+      return { nodeExe, pnpmMjs }
+    }
+  }
+  return null
+}
+
 function checkDSHHealth() {
   return new Promise((resolve) => {
     const req = require('http')
@@ -122,9 +139,19 @@ async function startDSHBackend() {
 
   const env = { ...process.env, DSH_PORT: String(dshPort), DSH_HOST: CONFIG.DSH_HOST }
 
-  dshProcess = spawn('pnpm', ['dsh', 'web', '--port', String(dshPort)], {
-    cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: true,
-  })
+  const pnpm = resolvePnpm()
+  if (pnpm) {
+    // 直接用 node.exe + pnpm.mjs，绕开 PATH 依赖
+    console.log(`[DSH 桌面版] 使用 node: ${pnpm.nodeExe}`)
+    dshProcess = spawn(pnpm.nodeExe, [pnpm.pnpmMjs, 'dsh', 'web', '--port', String(dshPort)], {
+      cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: false,
+    })
+  } else {
+    // 回退：依赖 PATH 中的 pnpm
+    dshProcess = spawn('pnpm', ['dsh', 'web', '--port', String(dshPort)], {
+      cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: true,
+    })
+  }
 
   dshProcess.stdout.on('data', (data) => {
     const msg = data.toString()
