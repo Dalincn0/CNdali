@@ -251,3 +251,50 @@ const args = ['web', '--host', '127.0.0.1', '--port', String(port)]
 ## 六、结论
 
 本轮学习建立了 **DSH 深度定制的完整知识体系**，从底层 Cordis 框架到生产级桌面客户端最佳实践。最直接的三项改进是：**真正打包成安装包、安全化端口管理、独立化数据目录**——这三项能立即让我们的客户端从"命令启动的脆弱原型"升级为"可分发、安全、数据持久的生产级应用"。
+
+---
+
+## 七、第二轮学习补充（01:00-07:30 深度应用）
+
+### 7.1 新增技能
+
+**① Agent Preset 定制（已落地示例）**
+- 完整理解 host plane vs agent plane、isolate realm、persona 模板变量
+- 已写 `presets/banquan-sales/` 板材销售总监 preset 示例
+- 平台条件禁用：`disabled: !!js process.platform === 'win32'`
+
+**② 打包方案（已写文档）**
+- dsh 作为 npm 依赖（`@deepseek-ai/dsh` + 20 个子包）
+- 内置 node 24 + pnpm 10（npm 包 node-bin）
+- electron-vite + electron-builder（asar:false）+ electron-updater
+- 关键约束：从源码运行 + DSH_HOME 会触发 Windows symlink EPERM，需先切 npm 依赖
+
+**③ 插件开发规范（已写文档，修正之前 5 个插件的不足）**
+- `main` 指向 lib/ 编译产物（非 src）
+- `cordis.patch.yml` 用 `- insert: [{id, name}]` 格式
+- `Config` schema（schemastery z.object + .default()）
+- `apply(ctx, config)` 双参数
+- 服务插件必须放 isolate realm
+
+**④ 插件市场机制（dsh-market）**
+- 安装：`dsh plugin add dshmarket`
+- 目录来自 awesome-dsh-plugin 注册表（1250+ 插件）
+- 热禁用：写 cordis.patch.yml 的 disabled 字段，HMR ~1s 重组
+- 提交插件：PR 到 awesome-dsh-plugin 注册表即可被收录
+
+### 7.2 已落地的代码改进（P0）
+
+| 改进 | 状态 | 验证 |
+|------|------|------|
+| 安全端口管理（findAvailablePort 替代 taskkill） | ✅ | 3080 占用时自动切 3081 |
+| 就绪稳定性窗口 500ms | ✅ | 避免假就绪 |
+| --host 127.0.0.1 显式参数 | ✅ | 更可靠 |
+| windowsHide + NO_COLOR | ✅ | 隐藏子进程窗口 |
+
+### 7.3 待落地（后续任务）
+
+1. dsh 切 npm 依赖（从源码运行 → npm 包）
+2. electron-builder 打包成安装包
+3. 5 个插件按规范重写（Config schema + cordis.patch.yml + lib 编译）
+4. 板材 preset 挂载到 DSH 验证
+5. electron-updater 自动更新接入
