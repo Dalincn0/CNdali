@@ -1,0 +1,22 @@
+{
+  "name": "dsh-perf-tools",
+  "version": "0.1.0",
+  "description": "Performance optimization tools for DeepSeek Harness",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*"
+  },
+  "keywords": ["dsh-plugin", "deepseek-harness", "performance", "optimization"],
+  "license": "MIT"
+}

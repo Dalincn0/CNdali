@@ -1,0 +1,22 @@
+{
+  "name": "dsh-smart-memory",
+  "version": "0.1.0",
+  "description": "Smart memory plugin for DeepSeek Harness - persistent knowledge storage with semantic recall",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "workspace:*",
+    "@deepseek-ai/dsh-tools": "workspace:*"
+  },
+  "keywords": ["dsh-plugin", "deepseek-harness", "memory", "knowledge", "rag"],
+  "license": "MIT"
+}

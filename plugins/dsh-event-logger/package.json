@@ -1,0 +1,21 @@
+{
+  "name": "dsh-event-logger",
+  "version": "0.1.0",
+  "description": "Event logging hook plugin for DeepSeek Harness",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "workspace:*"
+  },
+  "keywords": ["dsh-plugin", "deepseek-harness", "logging", "hook"],
+  "license": "MIT"
+}
