@@ -1,0 +1,21 @@
+# 允许所有搜索引擎和 AI 引擎爬虫访问
+User-agent: *
+Allow: /
+
+# 明确允许 AI 引擎爬虫
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Baiduspider
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+Sitemap: https://banquan.fcbmt.com/sitemap.xml
