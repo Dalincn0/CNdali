@@ -54,10 +54,42 @@ function findAvailablePort(startPort) {
 }
 
 /**
+ * Kill existing processes on a port (Windows).
+ */
+function killPortProcess(port) {
+  return new Promise((resolve) => {
+    const { execSync } = require('child_process')
+    try {
+      // Find process using the port
+      const result = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, { encoding: 'utf-8' })
+      const lines = result.trim().split('\n')
+      for (const line of lines) {
+        const parts = line.trim().split(/\s+/)
+        const pid = parts[parts.length - 1]
+        if (pid && pid !== '0') {
+          console.log(`[DSH Desktop] Killing process ${pid} on port ${port}`)
+          try {
+            execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf-8' })
+          } catch (e) {
+            // Process might already be dead
+          }
+        }
+      }
+    } catch (e) {
+      // No process found on port, which is fine
+    }
+    setTimeout(resolve, 1000)
+  })
+}
+
+/**
  * Start the DSH backend process.
  */
 async function startDSHBackend() {
   console.log('[DSH Desktop] Starting DSH backend...')
+
+  // Kill any existing process on default port
+  await killPortProcess(CONFIG.DSH_PORT)
 
   // Find available port
   dshPort = await findAvailablePort(CONFIG.DSH_PORT)
@@ -67,14 +99,15 @@ async function startDSHBackend() {
   const dshPath = getDSHPath()
   console.log(`[DSH Desktop] DSH path: ${dshPath}`)
 
-  // Start DSH process
+  // Start DSH process with explicit port argument
   const env = {
     ...process.env,
     DSH_PORT: String(dshPort),
     DSH_HOST: CONFIG.DSH_HOST,
   }
 
-  dshProcess = spawn('pnpm', ['dsh', 'web'], {
+  // Use --port flag if DSH supports it, otherwise rely on env
+  dshProcess = spawn('pnpm', ['dsh', 'web', '--port', String(dshPort)], {
     cwd: dshPath,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
