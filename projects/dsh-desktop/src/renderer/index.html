@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
-  <title>DeepSeek Harness Desktop</title>
+  <title>DeepSeek Harness 桌面版</title>
   <style>
     * {
       margin: 0;
@@ -13,8 +13,8 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
       color: #ffffff;
       height: 100vh;
       display: flex;
@@ -31,29 +31,44 @@
     }
 
     .logo {
-      width: 120px;
-      height: 120px;
+      width: 140px;
+      height: 140px;
       margin: 0 auto 30px;
-      background: linear-gradient(135deg, #4D6BFE 0%, #7B61FF 100%);
-      border-radius: 30px;
+      background: #000000;
+      border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 48px;
-      box-shadow: 0 10px 40px rgba(77, 107, 254, 0.3);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .logo::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 30% 30%, #1a1a2e 0%, #000000 70%);
+    }
+
+    .logo svg {
+      width: 80px;
+      height: 80px;
+      position: relative;
+      z-index: 1;
     }
 
     h1 {
-      font-size: 28px;
-      font-weight: 600;
-      margin-bottom: 10px;
-      background: linear-gradient(90deg, #4D6BFE, #7B61FF);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #ffffff;
+      letter-spacing: -0.5px;
     }
 
     .subtitle {
-      color: #8892b0;
+      color: #6b7280;
       font-size: 14px;
       margin-bottom: 40px;
     }
@@ -70,86 +85,87 @@
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: #4D6BFE;
+      background: #3b82f6;
       animation: pulse 1.5s infinite;
     }
 
     .status-dot.error {
-      background: #ff4757;
+      background: #ef4444;
       animation: none;
     }
 
     .status-dot.ready {
-      background: #2ed573;
+      background: #22c55e;
       animation: none;
     }
 
     @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.9); }
     }
 
     .status-text {
-      color: #8892b0;
+      color: #9ca3af;
       font-size: 14px;
     }
 
     .progress-bar {
-      width: 100%;
-      height: 4px;
+      width: 200px;
+      height: 3px;
       background: rgba(255, 255, 255, 0.1);
       border-radius: 2px;
       overflow: hidden;
-      margin-bottom: 20px;
+      margin: 0 auto 30px;
     }
 
     .progress-fill {
       height: 100%;
-      background: linear-gradient(90deg, #4D6BFE, #7B61FF);
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
       border-radius: 2px;
-      transition: width 0.3s ease;
       animation: progress 2s infinite ease-in-out;
     }
 
     @keyframes progress {
-      0% { width: 0%; }
+      0% { width: 0%; transform: translateX(0); }
       50% { width: 70%; }
-      100% { width: 100%; }
+      100% { width: 100%; transform: translateX(0); }
     }
 
     .buttons {
       display: flex;
-      gap: 15px;
+      gap: 12px;
       justify-content: center;
     }
 
     button {
-      padding: 12px 30px;
+      padding: 10px 24px;
       border: none;
-      border-radius: 8px;
-      font-size: 14px;
+      border-radius: 6px;
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.2s ease;
+      font-family: inherit;
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #4D6BFE 0%, #7B61FF 100%);
+      background: #3b82f6;
       color: white;
     }
 
     .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 5px 20px rgba(77, 107, 254, 0.4);
+      background: #2563eb;
+      transform: translateY(-1px);
     }
 
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.1);
-      color: white;
+      background: rgba(255, 255, 255, 0.08);
+      color: #d1d5db;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.12);
     }
 
     .log-panel {
@@ -157,14 +173,14 @@
       bottom: 0;
       left: 0;
       right: 0;
-      height: 150px;
-      background: rgba(0, 0, 0, 0.8);
+      height: 180px;
+      background: rgba(0, 0, 0, 0.95);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 10px;
+      padding: 12px 16px;
       overflow-y: auto;
-      font-family: 'Consolas', 'Monaco', monospace;
+      font-family: 'Cascadia Code', 'Consolas', 'Monaco', monospace;
       font-size: 12px;
-      color: #8892b0;
+      color: #6b7280;
       display: none;
     }
 
@@ -172,24 +188,51 @@
       display: block;
     }
 
+    .log-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .log-panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .log-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+
     .version {
       position: fixed;
-      bottom: 10px;
+      bottom: 12px;
       right: 20px;
-      color: #4a5568;
-      font-size: 12px;
+      color: #4b5563;
+      font-size: 11px;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="logo">🐋</div>
+    <div class="logo">
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- DeepSeek Black Whale Logo -->
+        <ellipse cx="50" cy="52" rx="35" ry="28" fill="#1e293b"/>
+        <ellipse cx="50" cy="50" rx="32" ry="25" fill="#0f172a"/>
+        <path d="M25 45 Q30 35 40 32 Q50 29 60 32 Q70 35 75 45 Q78 50 75 55 Q70 62 60 65 Q50 68 40 65 Q30 62 25 55 Q22 50 25 45Z" fill="#1e293b"/>
+        <circle cx="38" cy="42" r="4" fill="#334155"/>
+        <circle cx="62" cy="42" r="4" fill="#334155"/>
+        <circle cx="38" cy="41" r="1.5" fill="#0f172a"/>
+        <circle cx="62" cy="41" r="1.5" fill="#0f172a"/>
+        <path d="M42 55 Q50 60 58 55" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M20 38 Q15 30 18 22 Q22 28 28 32" fill="#1e293b"/>
+        <path d="M80 38 Q85 30 82 22 Q78 28 72 32" fill="#1e293b"/>
+      </svg>
+    </div>
     <h1>DeepSeek Harness</h1>
-    <p class="subtitle">Desktop Client for AI Agent Framework</p>
+    <p class="subtitle">AI 智能体桌面客户端</p>
 
     <div class="status">
       <div class="status-dot" id="statusDot"></div>
-      <span class="status-text" id="statusText">正在启动 DSH 后端...</span>
+      <span class="status-text" id="statusText">正在启动后端服务...</span>
     </div>
 
     <div class="progress-bar" id="progressBar">
@@ -197,7 +240,7 @@
     </div>
 
     <div class="buttons">
-      <button class="btn-primary" id="btnOpen" style="display: none;">打开 Web UI</button>
+      <button class="btn-primary" id="btnOpen" style="display: none;">打开界面</button>
       <button class="btn-secondary" id="btnLog">查看日志</button>
       <button class="btn-secondary" id="btnSettings">设置</button>
     </div>
@@ -223,15 +266,14 @@
         const status = await window.dshDesktop.getStatus()
         if (status.running) {
           statusDot.className = 'status-dot ready'
-          statusText.textContent = `DSH 运行中 (端口: ${status.port})`
+          statusText.textContent = `服务运行中 · 端口 ${status.port}`
           btnOpen.style.display = 'inline-block'
           btnOpen.onclick = () => {
-            // Reload main window to DSH URL
             window.location.href = status.url
           }
         }
       } catch (err) {
-        console.error('Failed to check status:', err)
+        console.error('状态检查失败:', err)
       }
     }
 
@@ -243,13 +285,13 @@
 
     window.dshDesktop.onError((msg) => {
       statusDot.className = 'status-dot error'
-      statusText.textContent = `错误: ${msg}`
-      logContent.textContent += `[ERROR] ${msg}\n`
+      statusText.textContent = `启动失败: ${msg}`
+      logContent.textContent += `[错误] ${msg}\n`
     })
 
     window.dshDesktop.onExit((code) => {
       statusDot.className = 'status-dot error'
-      statusText.textContent = `DSH 已停止 (退出码: ${code})`
+      statusText.textContent = `服务已停止 · 退出码 ${code}`
       btnOpen.style.display = 'none'
     })
 
@@ -262,7 +304,7 @@
     checkStatus()
 
     // Periodic status check
-    setInterval(checkStatus, 5000)
+    setInterval(checkStatus, 3000)
   </script>
 </body>
 </html>

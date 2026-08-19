@@ -204,7 +204,7 @@ function createMainWindow() {
     height: CONFIG.WINDOW_HEIGHT,
     minWidth: CONFIG.WINDOW_MIN_WIDTH,
     minHeight: CONFIG.WINDOW_MIN_HEIGHT,
-    title: 'DeepSeek Harness Desktop',
+    title: 'DeepSeek Harness 桌面版',
     icon: getIconPath(),
     webPreferences: {
       nodeIntegration: false,
