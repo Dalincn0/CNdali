@@ -9,7 +9,7 @@
  */
 
 const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage } = require('electron')
-const { spawn, execSync } = require('child_process')
+const { spawn } = require('child_process')
 const path = require('path')
 const net = require('net')
 const fs = require('fs')
@@ -46,24 +46,6 @@ function findAvailablePort(startPort) {
     server.on('error', () => {
       resolve(findAvailablePort(startPort + 1))
     })
-  })
-}
-
-function killPortProcess(port) {
-  return new Promise((resolve) => {
-    try {
-      const result = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, { encoding: 'utf-8' })
-      const lines = result.trim().split('\n')
-      for (const line of lines) {
-        const parts = line.trim().split(/\s+/)
-        const pid = parts[parts.length - 1]
-        if (pid && pid !== '0') {
-          console.log(`[DSH 桌面版] 终止端口 ${port} 上的进程 ${pid}`)
-          try { execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf-8' }) } catch (e) {}
-        }
-      }
-    } catch (e) {}
-    setTimeout(resolve, 1000)
   })
 }
 
@@ -111,45 +93,66 @@ function checkDSHHealth() {
   })
 }
 
+// 就绪稳定性窗口：连续稳定 ready 才算就绪，避免假就绪
+let readySince = undefined
+
 function waitForDSHReady() {
   return new Promise((resolve, reject) => {
     const startTime = Date.now()
+    const STABILITY_WINDOW_MS = 500
+    readySince = undefined
     const check = setInterval(async () => {
-      if (await checkDSHHealth()) {
-        clearInterval(check)
-        console.log('[DSH 桌面版] 后端服务已就绪')
-        resolve()
+      const healthy = await checkDSHHealth()
+      if (healthy) {
+        const stableSince = readySince ?? Date.now()
+        readySince = stableSince
+        if (Date.now() - stableSince >= STABILITY_WINDOW_MS) {
+          clearInterval(check)
+          console.log('[DSH 桌面版] 后端服务已就绪')
+          resolve()
+        }
+      } else {
+        readySince = undefined
       }
       if (Date.now() - startTime > CONFIG.DSH_STARTUP_TIMEOUT) {
         clearInterval(check)
         reject(new Error('DSH 后端启动超时'))
       }
-    }, 1000)
+    }, 200)
   })
 }
 
 async function startDSHBackend() {
   console.log('[DSH 桌面版] 正在启动后端服务...')
-  await killPortProcess(CONFIG.DSH_PORT)
+  // 找空闲端口（绝不杀掉占用端口的未知进程）
   dshPort = await findAvailablePort(CONFIG.DSH_PORT)
   console.log(`[DSH 桌面版] 使用端口: ${dshPort}`)
 
   const dshPath = getDSHPath()
   console.log(`[DSH 桌面版] DSH 路径: ${dshPath}`)
 
-  const env = { ...process.env, DSH_PORT: String(dshPort), DSH_HOST: CONFIG.DSH_HOST }
+  // 注意：从源码运行 dsh 时，设置 DSH_HOME 会触发 Windows symlink EPERM
+  // （dsh 需在 profile 里 symlink @deepseek-ai/dsh）。数据目录独立化留到
+  // 真正打包（dsh 作为 npm 依赖）时再做。
+  const env = {
+    ...process.env,
+    DSH_PORT: String(dshPort),
+    DSH_HOST: CONFIG.DSH_HOST,
+    NO_COLOR: '1',
+  }
 
   const pnpm = resolvePnpm()
+  const dshArgs = ['dsh', 'web', '--host', CONFIG.DSH_HOST, '--port', String(dshPort)]
   if (pnpm) {
     // 直接用 node.exe + pnpm.mjs，绕开 PATH 依赖
     console.log(`[DSH 桌面版] 使用 node: ${pnpm.nodeExe}`)
-    dshProcess = spawn(pnpm.nodeExe, [pnpm.pnpmMjs, 'dsh', 'web', '--port', String(dshPort)], {
-      cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: false,
+    dshProcess = spawn(pnpm.nodeExe, [pnpm.pnpmMjs, ...dshArgs], {
+      cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true,
     })
   } else {
     // 回退：依赖 PATH 中的 pnpm
-    dshProcess = spawn('pnpm', ['dsh', 'web', '--port', String(dshPort)], {
-      cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: true,
+    dshProcess = spawn('pnpm', dshArgs, {
+      cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: true, windowsHide: true,
     })
   }
 
