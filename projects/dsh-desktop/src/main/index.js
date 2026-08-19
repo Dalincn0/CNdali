@@ -70,8 +70,12 @@ function killPortProcess(port) {
 // ─── DSH 后端管理 ─────────────────────────────────────────────────────────────
 
 function getDSHPath() {
+  // 优先绝对路径，兼容 junction / 短路径下相对路径解析错误
   const possiblePaths = [
-    path.join(__dirname, '..', '..', '..', 'deepseek-harness'),
+    'D:\\Hermes工作区\\CNdali\\projects\\deepseek-harness',
+    path.resolve(__dirname, '..', '..', '..', 'deepseek-harness'),
+    path.resolve(__dirname, '..', '..', 'deepseek-harness'),
+    path.resolve(__dirname, '..', 'deepseek-harness'),
     path.join(process.resourcesPath, 'dsh'),
     process.env.DSH_PATH,
   ].filter(Boolean)
