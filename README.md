@@ -1,57 +1,37 @@
-# DeepSeek Harness
+# CNdali
 
-English | [中文](README.zh.md)
+个人技术仓库 —— 项目、插件、工具、笔记。
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+## 目录结构
 
-It uses an architecture where **everything is a plugin**, and is powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://github.com/cordiverse/paper).
+```
+CNdali/
+├── projects/          # 各类项目
+│   └── deepseek-harness/   # DeepSeek Harness（Agent 框架）
+├── plugins/           # 自研插件（DSH 插件、浏览器扩展等）
+├── tools/             # 实用工具脚本
+├── notes/             # 技术笔记与学习记录
+└── README.md
+```
 
-## Developer preview
+## 项目索引
 
-DeepSeek Harness is currently in _developer preview_ and is iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+| 目录 | 说明 | 状态 |
+|------|------|------|
+| `projects/deepseek-harness` | DeepSeek 开源 Agent 框架，一切皆插件架构 | 源码已同步 |
 
-## Run
+## 快速开始
 
-### Run from `npm`
+```bash
+# 克隆仓库
+git clone https://github.com/Dalincn0/CNdali.git
 
-Install `Node.js`, then run:
-
-```sh
+# 查看 DeepSeek Harness
+cd projects/deepseek-harness
+pnpm install && pnpm build
 npx @deepseek-ai/dsh web
 ```
 
-The command starts the Web UI, served at `http://127.0.0.1:3080` by default. See [Web UI guide](docs/user/guide/index.md).
+## 更新日志
 
-### Run from source
-
-To run from a repository checkout:
-
-```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
-```
-
-## Community and support
-
-- Feel free to submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/Ycq5dCaS4">DeepSeek Harness Discord community</a>.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Development
-
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
-
-For agents, follow [AGENTS.md](AGENTS.md).
-
-## License
-
-[MIT](LICENSE)
-
-Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- 2026-08-19 初始化仓库，导入 DeepSeek Harness 源码，建立分类目录
