@@ -6,305 +6,133 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
   <title>DeepSeek Harness 桌面版</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
-      color: #ffffff;
+      font-family: 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0a0a0a;
+      color: #fff;
       height: 100vh;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       user-select: none;
-    }
-
-    .container {
-      text-align: center;
-      max-width: 500px;
-      padding: 40px;
-    }
-
-    .logo {
-      width: 140px;
-      height: 140px;
-      margin: 0 auto 30px;
-      background: #000000;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-      position: relative;
       overflow: hidden;
     }
-
-    .logo::before {
-      content: '';
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      background: radial-gradient(circle at 30% 30%, #1a1a2e 0%, #000000 70%);
+    .loading {
+      text-align: center;
     }
-
-    .logo svg {
-      width: 80px;
-      height: 80px;
-      position: relative;
-      z-index: 1;
+    .whale {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 24px;
+      animation: float 3s ease-in-out infinite;
     }
-
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
     h1 {
-      font-size: 32px;
-      font-weight: 700;
+      font-size: 24px;
+      font-weight: 600;
       margin-bottom: 8px;
-      color: #ffffff;
-      letter-spacing: -0.5px;
+      color: #fff;
     }
-
-    .subtitle {
+    .sub {
       color: #6b7280;
       font-size: 14px;
-      margin-bottom: 40px;
+      margin-bottom: 32px;
     }
-
-    .status {
+    .status-row {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      margin-bottom: 30px;
+      gap: 8px;
+      margin-bottom: 24px;
     }
-
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
       background: #3b82f6;
       animation: pulse 1.5s infinite;
     }
-
-    .status-dot.error {
-      background: #ef4444;
-      animation: none;
-    }
-
-    .status-dot.ready {
-      background: #22c55e;
-      animation: none;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.6; transform: scale(0.9); }
-    }
-
-    .status-text {
-      color: #9ca3af;
-      font-size: 14px;
-    }
-
-    .progress-bar {
-      width: 200px;
-      height: 3px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 2px;
-      overflow: hidden;
-      margin: 0 auto 30px;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-      border-radius: 2px;
-      animation: progress 2s infinite ease-in-out;
-    }
-
-    @keyframes progress {
-      0% { width: 0%; transform: translateX(0); }
-      50% { width: 70%; }
-      100% { width: 100%; transform: translateX(0); }
-    }
-
-    .buttons {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-    }
-
+    .dot.ok { background: #22c55e; animation: none; }
+    .dot.err { background: #ef4444; animation: none; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .status-txt { color: #9ca3af; font-size: 13px; }
+    .bar { width: 160px; height: 2px; background: rgba(255,255,255,.08); border-radius: 1px; margin: 0 auto 28px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg,#3b82f6,#8b5cf6); animation: load 1.8s ease-in-out infinite; }
+    @keyframes load { 0%{width:0} 50%{width:80%} 100%{width:100%} }
+    .btns { display: flex; gap: 10px; justify-content: center; }
     button {
-      padding: 10px 24px;
-      border: none;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      font-family: inherit;
+      padding: 8px 20px; border: none; border-radius: 6px;
+      font-size: 13px; cursor: pointer; font-family: inherit;
+      transition: all .15s;
     }
-
-    .btn-primary {
-      background: #3b82f6;
-      color: white;
-    }
-
-    .btn-primary:hover {
-      background: #2563eb;
-      transform: translateY(-1px);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.08);
-      color: #d1d5db;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    .log-panel {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 180px;
-      background: rgba(0, 0, 0, 0.95);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 12px 16px;
-      overflow-y: auto;
-      font-family: 'Cascadia Code', 'Consolas', 'Monaco', monospace;
-      font-size: 12px;
-      color: #6b7280;
+    .btn1 { background: #3b82f6; color: #fff; }
+    .btn1:hover { background: #2563eb; }
+    .btn2 { background: rgba(255,255,255,.06); color: #d1d5db; border: 1px solid rgba(255,255,255,.1); }
+    .btn2:hover { background: rgba(255,255,255,.1); }
+    .log {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: 160px; background: rgba(0,0,0,.95);
+      border-top: 1px solid rgba(255,255,255,.08);
+      padding: 10px 14px; overflow-y: auto;
+      font-family: 'Cascadia Code','Consolas',monospace;
+      font-size: 11px; color: #6b7280;
       display: none;
     }
-
-    .log-panel.visible {
-      display: block;
-    }
-
-    .log-panel::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    .log-panel::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .log-panel::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: 3px;
-    }
-
-    .version {
-      position: fixed;
-      bottom: 12px;
-      right: 20px;
-      color: #4b5563;
-      font-size: 11px;
-    }
+    .log.show { display: block; }
+    .ver { position: fixed; bottom: 10px; right: 16px; color: #374151; font-size: 11px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="logo">
-      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- DeepSeek Black Whale Logo -->
-        <ellipse cx="50" cy="52" rx="35" ry="28" fill="#1e293b"/>
-        <ellipse cx="50" cy="50" rx="32" ry="25" fill="#0f172a"/>
-        <path d="M25 45 Q30 35 40 32 Q50 29 60 32 Q70 35 75 45 Q78 50 75 55 Q70 62 60 65 Q50 68 40 65 Q30 62 25 55 Q22 50 25 45Z" fill="#1e293b"/>
-        <circle cx="38" cy="42" r="4" fill="#334155"/>
-        <circle cx="62" cy="42" r="4" fill="#334155"/>
-        <circle cx="38" cy="41" r="1.5" fill="#0f172a"/>
-        <circle cx="62" cy="41" r="1.5" fill="#0f172a"/>
-        <path d="M42 55 Q50 60 58 55" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M20 38 Q15 30 18 22 Q22 28 28 32" fill="#1e293b"/>
-        <path d="M80 38 Q85 30 82 22 Q78 28 72 32" fill="#1e293b"/>
-      </svg>
-    </div>
+  <div class="loading">
+    <svg class="whale" viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="60" r="56" fill="#111"/>
+      <ellipse cx="60" cy="62" rx="36" ry="26" fill="#1e293b"/>
+      <ellipse cx="60" cy="58" rx="30" ry="22" fill="#0f172a"/>
+      <circle cx="48" cy="54" r="3.5" fill="#1e293b"/>
+      <circle cx="72" cy="54" r="3.5" fill="#1e293b"/>
+      <circle cx="48" cy="53" r="1.2" fill="#334155"/>
+      <circle cx="72" cy="53" r="1.2" fill="#334155"/>
+      <path d="M52 66 Q60 71 68 66" stroke="#334155" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M32 50 Q26 42 30 34 Q34 40 40 46" fill="#1e293b"/>
+      <path d="M88 50 Q94 42 90 34 Q86 40 80 46" fill="#1e293b"/>
+      <path d="M54 38 Q60 28 66 38" fill="#1e293b"/>
+    </svg>
     <h1>DeepSeek Harness</h1>
-    <p class="subtitle">AI 智能体桌面客户端</p>
-
-    <div class="status">
-      <div class="status-dot" id="statusDot"></div>
-      <span class="status-text" id="statusText">正在启动后端服务...</span>
+    <p class="sub">AI 智能体桌面客户端</p>
+    <div class="status-row">
+      <div class="dot" id="dot"></div>
+      <span class="status-txt" id="stxt">正在启动后端服务...</span>
     </div>
-
-    <div class="progress-bar" id="progressBar">
-      <div class="progress-fill"></div>
-    </div>
-
-    <div class="buttons">
-      <button class="btn-primary" id="btnOpen" style="display: none;">打开界面</button>
-      <button class="btn-secondary" id="btnLog">查看日志</button>
-      <button class="btn-secondary" id="btnSettings">设置</button>
+    <div class="bar"><div class="bar-fill"></div></div>
+    <div class="btns">
+      <button class="btn1" id="btnOpen" style="display:none">打开界面</button>
+      <button class="btn2" id="btnLog">日志</button>
     </div>
   </div>
-
-  <div class="log-panel" id="logPanel">
-    <div id="logContent"></div>
-  </div>
-
-  <div class="version">v1.0.0</div>
-
+  <div class="log" id="log"><div id="logC"></div></div>
+  <div class="ver">v1.0.0</div>
   <script>
-    const statusDot = document.getElementById('statusDot')
-    const statusText = document.getElementById('statusText')
-    const btnOpen = document.getElementById('btnOpen')
-    const btnLog = document.getElementById('btnLog')
-    const logPanel = document.getElementById('logPanel')
-    const logContent = document.getElementById('logContent')
-
-    // Check DSH status
-    async function checkStatus() {
-      try {
-        const status = await window.dshDesktop.getStatus()
-        if (status.running) {
-          statusDot.className = 'status-dot ready'
-          statusText.textContent = `服务运行中 · 端口 ${status.port}`
-          btnOpen.style.display = 'inline-block'
-          btnOpen.onclick = () => {
-            window.location.href = status.url
-          }
+    const dot=document.getElementById('dot'), stxt=document.getElementById('stxt'),
+          btnOpen=document.getElementById('btnOpen'), btnLog=document.getElementById('btnLog'),
+          log=document.getElementById('log'), logC=document.getElementById('logC');
+    async function check(){
+      try{
+        const s=await window.dshDesktop.getStatus();
+        if(s.running){
+          dot.className='dot ok';
+          stxt.textContent='服务运行中 · 端口 '+s.port;
+          btnOpen.style.display='inline-block';
+          btnOpen.onclick=()=>{window.location.href=s.url};
         }
-      } catch (err) {
-        console.error('状态检查失败:', err)
-      }
+      }catch(e){}
     }
-
-    // Listen for DSH events
-    window.dshDesktop.onLog((msg) => {
-      logContent.textContent += msg + '\n'
-      logPanel.scrollTop = logPanel.scrollHeight
-    })
-
-    window.dshDesktop.onError((msg) => {
-      statusDot.className = 'status-dot error'
-      statusText.textContent = `启动失败: ${msg}`
-      logContent.textContent += `[错误] ${msg}\n`
-    })
-
-    window.dshDesktop.onExit((code) => {
-      statusDot.className = 'status-dot error'
-      statusText.textContent = `服务已停止 · 退出码 ${code}`
-      btnOpen.style.display = 'none'
-    })
-
-    // Toggle log panel
-    btnLog.onclick = () => {
-      logPanel.classList.toggle('visible')
-    }
-
-    // Initial status check
-    checkStatus()
-
-    // Periodic status check
-    setInterval(checkStatus, 3000)
+    window.dshDesktop.onLog(m=>{logC.textContent+=m+'\n';log.scrollTop=log.scrollHeight});
+    window.dshDesktop.onError(m=>{dot.className='dot err';stxt.textContent='启动失败: '+m});
+    window.dshDesktop.onExit(c=>{dot.className='dot err';stxt.textContent='服务已停止 · 退出码 '+c;btnOpen.style.display='none'});
+    btnLog.onclick=()=>log.classList.toggle('show');
+    check(); setInterval(check,3000);
   </script>
 </body>
 </html>

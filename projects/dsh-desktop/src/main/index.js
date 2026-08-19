@@ -1,33 +1,32 @@
 /**
- * DSH Desktop - Main Process
+ * DSH Desktop - 主进程
  *
- * Electron main process that:
- * 1. Starts the DSH backend (pnpm dsh web)
- * 2. Creates the main window with WebContentsView
- * 3. Manages system tray
- * 4. Handles IPC communication
+ * Electron 主进程，负责：
+ * 1. 启动 DSH 后端 (pnpm dsh web)
+ * 2. 创建主窗口加载 Web UI
+ * 3. 管理系统托盘
+ * 4. 处理 IPC 通信
  */
 
 const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage } = require('electron')
-const { spawn, exec } = require('child_process')
+const { spawn, execSync } = require('child_process')
 const path = require('path')
 const net = require('net')
 const fs = require('fs')
 
-// ─── Configuration ───────────────────────────────────────────────────────────
+// ─── 配置 ─────────────────────────────────────────────────────────────────────
 
 const CONFIG = {
   DSH_PORT: 3080,
   DSH_HOST: '127.0.0.1',
-  DSH_STARTUP_TIMEOUT: 30000, // 30 seconds
-  DSH_HEALTH_CHECK_INTERVAL: 5000, // 5 seconds
+  DSH_STARTUP_TIMEOUT: 30000,
   WINDOW_WIDTH: 1200,
   WINDOW_HEIGHT: 800,
   WINDOW_MIN_WIDTH: 800,
   WINDOW_MIN_HEIGHT: 600,
 }
 
-// ─── State ───────────────────────────────────────────────────────────────────
+// ─── 状态 ─────────────────────────────────────────────────────────────────────
 
 let mainWindow = null
 let tray = null
@@ -35,13 +34,10 @@ let dshProcess = null
 let dshPort = CONFIG.DSH_PORT
 let isQuitting = false
 
-// ─── DSH Backend Management ──────────────────────────────────────────────────
+// ─── 端口管理 ─────────────────────────────────────────────────────────────────
 
-/**
- * Find an available port starting from the default.
- */
 function findAvailablePort(startPort) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const server = net.createServer()
     server.listen(startPort, CONFIG.DSH_HOST, () => {
       const port = server.address().port
@@ -53,184 +49,120 @@ function findAvailablePort(startPort) {
   })
 }
 
-/**
- * Kill existing processes on a port (Windows).
- */
 function killPortProcess(port) {
   return new Promise((resolve) => {
-    const { execSync } = require('child_process')
     try {
-      // Find process using the port
       const result = execSync(`netstat -ano | findstr :${port} | findstr LISTENING`, { encoding: 'utf-8' })
       const lines = result.trim().split('\n')
       for (const line of lines) {
         const parts = line.trim().split(/\s+/)
         const pid = parts[parts.length - 1]
         if (pid && pid !== '0') {
-          console.log(`[DSH Desktop] Killing process ${pid} on port ${port}`)
-          try {
-            execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf-8' })
-          } catch (e) {
-            // Process might already be dead
-          }
+          console.log(`[DSH 桌面版] 终止端口 ${port} 上的进程 ${pid}`)
+          try { execSync(`taskkill /F /PID ${pid}`, { encoding: 'utf-8' }) } catch (e) {}
         }
       }
-    } catch (e) {
-      // No process found on port, which is fine
-    }
+    } catch (e) {}
     setTimeout(resolve, 1000)
   })
 }
 
-/**
- * Start the DSH backend process.
- */
-async function startDSHBackend() {
-  console.log('[DSH Desktop] Starting DSH backend...')
+// ─── DSH 后端管理 ─────────────────────────────────────────────────────────────
 
-  // Kill any existing process on default port
-  await killPortProcess(CONFIG.DSH_PORT)
-
-  // Find available port
-  dshPort = await findAvailablePort(CONFIG.DSH_PORT)
-  console.log(`[DSH Desktop] Using port: ${dshPort}`)
-
-  // Determine DSH path
-  const dshPath = getDSHPath()
-  console.log(`[DSH Desktop] DSH path: ${dshPath}`)
-
-  // Start DSH process with explicit port argument
-  const env = {
-    ...process.env,
-    DSH_PORT: String(dshPort),
-    DSH_HOST: CONFIG.DSH_HOST,
-  }
-
-  // Use --port flag if DSH supports it, otherwise rely on env
-  dshProcess = spawn('pnpm', ['dsh', 'web', '--port', String(dshPort)], {
-    cwd: dshPath,
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    shell: true,
-  })
-
-  dshProcess.stdout.on('data', (data) => {
-    const msg = data.toString()
-    console.log(`[DSH] ${msg}`)
-    if (mainWindow) {
-      mainWindow.webContents.send('dsh:log', msg)
-    }
-  })
-
-  dshProcess.stderr.on('data', (data) => {
-    const msg = data.toString()
-    console.error(`[DSH] ${msg}`)
-    if (mainWindow) {
-      mainWindow.webContents.send('dsh:log', msg)
-    }
-  })
-
-  dshProcess.on('error', (err) => {
-    console.error('[DSH Desktop] Failed to start DSH:', err)
-    if (mainWindow) {
-      mainWindow.webContents.send('dsh:error', err.message)
-    }
-  })
-
-  dshProcess.on('exit', (code) => {
-    console.log(`[DSH Desktop] DSH process exited with code: ${code}`)
-    dshProcess = null
-    if (mainWindow) {
-      mainWindow.webContents.send('dsh:exit', code)
-    }
-  })
-
-  // Wait for DSH to be ready
-  return waitForDSHReady()
-}
-
-/**
- * Get the DSH installation path.
- */
 function getDSHPath() {
-  // Check multiple possible locations
   const possiblePaths = [
-    // Development: relative to app
     path.join(__dirname, '..', '..', '..', 'deepseek-harness'),
-    // Production: bundled with app
     path.join(process.resourcesPath, 'dsh'),
-    // User specified
     process.env.DSH_PATH,
   ].filter(Boolean)
-
   for (const p of possiblePaths) {
-    if (fs.existsSync(p)) {
-      return p
-    }
+    if (fs.existsSync(p)) return p
   }
-
-  // Default: assume DSH is in PATH
   return process.cwd()
 }
 
-/**
- * Wait for DSH backend to be ready.
- */
+function checkDSHHealth() {
+  return new Promise((resolve) => {
+    const req = require('http')
+    req.get(`http://${CONFIG.DSH_HOST}:${dshPort}`, (res) => {
+      resolve(res.statusCode === 200)
+    }).on('error', () => resolve(false))
+  })
+}
+
 function waitForDSHReady() {
   return new Promise((resolve, reject) => {
     const startTime = Date.now()
-    const checkInterval = setInterval(async () => {
-      try {
-        const ready = await checkDSHHealth()
-        if (ready) {
-          clearInterval(checkInterval)
-          console.log('[DSH Desktop] DSH backend is ready!')
-          resolve()
-        }
-      } catch (err) {
-        // Ignore errors during startup
+    const check = setInterval(async () => {
+      if (await checkDSHHealth()) {
+        clearInterval(check)
+        console.log('[DSH 桌面版] 后端服务已就绪')
+        resolve()
       }
-
       if (Date.now() - startTime > CONFIG.DSH_STARTUP_TIMEOUT) {
-        clearInterval(checkInterval)
-        reject(new Error('DSH backend startup timeout'))
+        clearInterval(check)
+        reject(new Error('DSH 后端启动超时'))
       }
     }, 1000)
   })
 }
 
-/**
- * Check if DSH backend is healthy.
- */
-function checkDSHHealth() {
-  return new Promise((resolve) => {
-    const req = require('http')
-    const url = `http://${CONFIG.DSH_HOST}:${dshPort}`
+async function startDSHBackend() {
+  console.log('[DSH 桌面版] 正在启动后端服务...')
+  await killPortProcess(CONFIG.DSH_PORT)
+  dshPort = await findAvailablePort(CONFIG.DSH_PORT)
+  console.log(`[DSH 桌面版] 使用端口: ${dshPort}`)
 
-    req.get(url, (res) => {
-      resolve(res.statusCode === 200)
-    }).on('error', () => {
-      resolve(false)
-    })
+  const dshPath = getDSHPath()
+  console.log(`[DSH 桌面版] DSH 路径: ${dshPath}`)
+
+  const env = { ...process.env, DSH_PORT: String(dshPort), DSH_HOST: CONFIG.DSH_HOST }
+
+  dshProcess = spawn('pnpm', ['dsh', 'web', '--port', String(dshPort)], {
+    cwd: dshPath, env, stdio: ['ignore', 'pipe', 'pipe'], shell: true,
   })
+
+  dshProcess.stdout.on('data', (data) => {
+    const msg = data.toString()
+    console.log(`[DSH] ${msg}`)
+    if (mainWindow) mainWindow.webContents.send('dsh:log', msg)
+  })
+
+  dshProcess.stderr.on('data', (data) => {
+    const msg = data.toString()
+    console.error(`[DSH] ${msg}`)
+    if (mainWindow) mainWindow.webContents.send('dsh:log', msg)
+  })
+
+  dshProcess.on('error', (err) => {
+    console.error('[DSH 桌面版] 启动失败:', err)
+    if (mainWindow) mainWindow.webContents.send('dsh:error', err.message)
+  })
+
+  dshProcess.on('exit', (code) => {
+    console.log(`[DSH 桌面版] 后端进程已退出，代码: ${code}`)
+    dshProcess = null
+    if (mainWindow) mainWindow.webContents.send('dsh:exit', code)
+  })
+
+  return waitForDSHReady()
 }
 
-/**
- * Stop the DSH backend process.
- */
 function stopDSHBackend() {
   if (dshProcess) {
-    console.log('[DSH Desktop] Stopping DSH backend...')
+    console.log('[DSH 桌面版] 正在停止后端服务...')
     dshProcess.kill('SIGTERM')
     dshProcess = null
   }
 }
 
-// ─── Window Management ───────────────────────────────────────────────────────
+// ─── 窗口管理 ─────────────────────────────────────────────────────────────────
 
-/**
- * Create the main application window.
- */
+function getIconPath() {
+  const iconName = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
+  return path.join(__dirname, '..', '..', 'assets', iconName)
+}
+
 function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: CONFIG.WINDOW_WIDTH,
@@ -244,21 +176,18 @@ function createMainWindow() {
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js'),
     },
-    show: false, // Don't show until ready
-    backgroundColor: '#1a1a2e',
+    show: false,
+    backgroundColor: '#0a0a0a',
   })
 
-  // Load the DSH Web UI
   const dshUrl = `http://${CONFIG.DSH_HOST}:${dshPort}`
   mainWindow.loadURL(dshUrl)
 
-  // Show window when ready
   mainWindow.once('ready-to-show', () => {
     mainWindow.show()
-    console.log(`[DSH Desktop] Window loaded: ${dshUrl}`)
+    console.log(`[DSH 桌面版] 窗口已加载: ${dshUrl}`)
   })
 
-  // Handle window closed
   mainWindow.on('close', (event) => {
     if (!isQuitting) {
       event.preventDefault()
@@ -266,11 +195,8 @@ function createMainWindow() {
     }
   })
 
-  mainWindow.on('closed', () => {
-    mainWindow = null
-  })
+  mainWindow.on('closed', () => { mainWindow = null })
 
-  // Open external links in default browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
@@ -279,158 +205,136 @@ function createMainWindow() {
   return mainWindow
 }
 
-/**
- * Get the icon path.
- */
-function getIconPath() {
-  const iconName = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
-  return path.join(__dirname, '..', '..', 'assets', iconName)
-}
+// ─── 系统托盘 ─────────────────────────────────────────────────────────────────
 
-// ─── System Tray ─────────────────────────────────────────────────────────────
-
-/**
- * Create the system tray.
- */
 function createTray() {
   const icon = nativeImage.createFromPath(getIconPath())
   tray = new Tray(icon)
 
   const contextMenu = Menu.buildFromTemplate([
-    {
-      label: '打开 DeepSeek Harness',
-      click: () => {
-        if (mainWindow) {
-          mainWindow.show()
-          mainWindow.focus()
-        }
-      },
-    },
+    { label: '显示主窗口', click: () => { mainWindow?.show(); mainWindow?.focus() } },
     { type: 'separator' },
-    {
-      label: 'DSH 状态',
-      submenu: [
-        {
-          label: `端口: ${dshPort}`,
-          enabled: false,
-        },
-        {
-          label: dshProcess ? '运行中' : '已停止',
-          enabled: false,
-        },
-      ],
-    },
+    { label: '服务状态', submenu: [
+      { label: `端口: ${dshPort}`, enabled: false },
+      { label: dshProcess ? '● 运行中' : '○ 已停止', enabled: false },
+    ]},
     { type: 'separator' },
-    {
-      label: '重启 DSH',
-      click: async () => {
-        stopDSHBackend()
-        await startDSHBackend()
-        if (mainWindow) {
-          mainWindow.reload()
-        }
-      },
-    },
-    {
-      label: '打开 DSH 目录',
-      click: () => {
-        shell.openPath(getDSHPath())
-      },
-    },
+    { label: '重启服务', click: async () => {
+      stopDSHBackend()
+      await startDSHBackend()
+      mainWindow?.reload()
+    }},
+    { label: '打开安装目录', click: () => shell.openPath(getDSHPath()) },
     { type: 'separator' },
-    {
-      label: '退出',
-      click: () => {
-        isQuitting = true
-        app.quit()
-      },
-    },
+    { label: '退出', click: () => { isQuitting = true; app.quit() } },
   ])
 
-  tray.setToolTip('DeepSeek Harness Desktop')
+  tray.setToolTip('DeepSeek Harness 桌面版')
   tray.setContextMenu(contextMenu)
-
-  tray.on('double-click', () => {
-    if (mainWindow) {
-      mainWindow.show()
-      mainWindow.focus()
-    }
-  })
+  tray.on('double-click', () => { mainWindow?.show(); mainWindow?.focus() })
 }
 
-// ─── IPC Handlers ────────────────────────────────────────────────────────────
+// ─── 应用菜单（全中文） ──────────────────────────────────────────────────────
+
+function createAppMenu() {
+  const template = [
+    {
+      label: '文件',
+      submenu: [
+        { label: '设置', accelerator: 'CmdOrCtrl+,', click: () => {} },
+        { type: 'separator' },
+        { label: '退出', accelerator: 'CmdOrCtrl+Q', click: () => { isQuitting = true; app.quit() } },
+      ]
+    },
+    {
+      label: '编辑',
+      submenu: [
+        { label: '撤销', accelerator: 'CmdOrCtrl+Z', role: 'undo' },
+        { label: '重做', accelerator: 'CmdOrCtrl+Shift+Z', role: 'redo' },
+        { type: 'separator' },
+        { label: '剪切', accelerator: 'CmdOrCtrl+X', role: 'cut' },
+        { label: '复制', accelerator: 'CmdOrCtrl+C', role: 'copy' },
+        { label: '粘贴', accelerator: 'CmdOrCtrl+V', role: 'paste' },
+        { label: '全选', accelerator: 'CmdOrCtrl+A', role: 'selectAll' },
+      ]
+    },
+    {
+      label: '视图',
+      submenu: [
+        { label: '重新加载', accelerator: 'CmdOrCtrl+R', role: 'reload' },
+        { label: '强制重新加载', accelerator: 'CmdOrCtrl+Shift+R', role: 'forceReload' },
+        { label: '开发者工具', accelerator: 'F12', role: 'toggleDevTools' },
+        { type: 'separator' },
+        { label: '实际大小', accelerator: 'CmdOrCtrl+0', role: 'resetZoom' },
+        { label: '放大', accelerator: 'CmdOrCtrl+=', role: 'zoomIn' },
+        { label: '缩小', accelerator: 'CmdOrCtrl+-', role: 'zoomOut' },
+        { type: 'separator' },
+        { label: '全屏', accelerator: 'F11', role: 'togglefullscreen' },
+      ]
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { label: '最小化', accelerator: 'CmdOrCtrl+M', role: 'minimize' },
+        { label: '关闭', accelerator: 'CmdOrCtrl+W', role: 'close' },
+      ]
+    },
+    {
+      label: '帮助',
+      submenu: [
+        { label: '关于 DeepSeek Harness', click: () => {
+          const { dialog } = require('electron')
+          dialog.showMessageBox(mainWindow, {
+            type: 'info',
+            title: '关于 DeepSeek Harness 桌面版',
+            message: 'DeepSeek Harness 桌面版',
+            detail: `版本: 1.0.0\n\nAI 智能体桌面客户端\n基于 DeepSeek Harness 开源框架\n\n© 2026 DeepSeek AI`,
+          })
+        }},
+        { label: '官方网站', click: () => shell.openExternal('https://deepseek.com') },
+        { label: 'GitHub 仓库', click: () => shell.openExternal('https://github.com/deepseek-ai/deepseek-harness') },
+      ]
+    },
+  ]
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+// ─── IPC 通信 ─────────────────────────────────────────────────────────────────
 
 function setupIPC() {
-  // Get DSH status
   ipcMain.handle('dsh:status', () => ({
     running: !!dshProcess,
     port: dshPort,
     url: `http://${CONFIG.DSH_HOST}:${dshPort}`,
   }))
 
-  // Restart DSH
   ipcMain.handle('dsh:restart', async () => {
     stopDSHBackend()
     await startDSHBackend()
     return { success: true, port: dshPort }
   })
 
-  // Get settings
-  ipcMain.handle('settings:get', (event, key) => {
-    // TODO: Implement settings storage
-    return null
-  })
-
-  // Save settings
-  ipcMain.handle('settings:set', (event, key, value) => {
-    // TODO: Implement settings storage
-    return true
-  })
-
-  // Open external URL
-  ipcMain.handle('open:external', (event, url) => {
-    shell.openExternal(url)
-  })
+  ipcMain.handle('settings:get', (event, key) => null)
+  ipcMain.handle('settings:set', (event, key, value) => true)
+  ipcMain.handle('open:external', (event, url) => shell.openExternal(url))
 }
 
-// ─── App Lifecycle ───────────────────────────────────────────────────────────
+// ─── 应用生命周期 ─────────────────────────────────────────────────────────────
 
 app.whenReady().then(async () => {
-  console.log('[DSH Desktop] App ready')
-
-  // Setup IPC
+  console.log('[DSH 桌面版] 应用已就绪')
   setupIPC()
+  createAppMenu()
 
-  // Start DSH backend
-  try {
-    await startDSHBackend()
-  } catch (err) {
-    console.error('[DSH Desktop] Failed to start DSH:', err)
-    // Continue anyway - user can retry
+  try { await startDSHBackend() } catch (err) {
+    console.error('[DSH 桌面版] 后端启动失败:', err)
   }
 
-  // Create window
   createMainWindow()
-
-  // Create tray
   createTray()
 })
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    // Don't quit - keep running in tray
-  }
-})
-
-app.on('before-quit', () => {
-  isQuitting = true
-  stopDSHBackend()
-})
-
-app.on('activate', () => {
-  if (mainWindow === null) {
-    createMainWindow()
-  } else {
-    mainWindow.show()
-  }
-})
+app.on('window-all-closed', () => {})
+app.on('before-quit', () => { isQuitting = true; stopDSHBackend() })
+app.on('activate', () => { mainWindow ? mainWindow.show() : createMainWindow() })
